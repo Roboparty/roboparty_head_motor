@@ -1,3 +1,14 @@
+roboparty-rp-head (0.2.2-1) stable; urgency=medium
+
+  * Add background MIT torque-hold manager (rphead_daemon) and shortcut
+    commands head-enable / head-disable (default interface can0, selectable
+    via positional argument or -i/--interface).
+  * Add --daemon and <=0 --hold support to "roboparty-head enable", and make
+    "roboparty-head disable" stop any active background holder or unlock
+    motors directly.
+
+ -- ffrr <3157422574@qq.com>  Mon, 30 Nov 2026 18:30:00 +0800
+
 roboparty-rp-head (0.2.1-1) stable; urgency=medium
 
   * Add interface_type ("can" / "canfd") to the C++ API, pybind module,

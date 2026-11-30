@@ -17,3 +17,5 @@ override_dh_auto_install:
 	dh_auto_install
 	install -d debian/roboparty-rp-head/usr/bin
 	ln -sf $(INSTALL_PREFIX)/bin/roboparty-head debian/roboparty-rp-head/usr/bin/roboparty-head
+	ln -sf $(INSTALL_PREFIX)/bin/head-enable debian/roboparty-rp-head/usr/bin/head-enable
+	ln -sf $(INSTALL_PREFIX)/bin/head-disable debian/roboparty-rp-head/usr/bin/head-disable

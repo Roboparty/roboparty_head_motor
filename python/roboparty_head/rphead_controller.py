@@ -183,6 +183,16 @@ class HeadController:
             if motor is not None:
                 motor.unlock_motor()
 
+    def force_disable(self) -> None:
+        """Send unlock commands to both motors even if init_motors() was not called."""
+        try:
+            self._create_motors()
+            self.disable()
+        finally:
+            self._release_motors()
+            with self._lock:
+                self._opened = False
+
     def deinit_motors(self) -> None:
         """Stop, disable and release both motor drivers."""
         self.disable()

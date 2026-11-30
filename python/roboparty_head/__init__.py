@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0
 """Pure-Python two-axis head controller built on ``motors_py``."""
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 from .rphead_controller import (
     AXIS_PITCH,

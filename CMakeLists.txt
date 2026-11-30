@@ -96,5 +96,10 @@ install(DIRECTORY python/roboparty_head
   PATTERN "*.pyc" EXCLUDE
 )
 
-install(PROGRAMS python/roboparty-head DESTINATION bin)
+install(PROGRAMS
+  python/roboparty-head
+  python/head-enable
+  python/head-disable
+  DESTINATION bin
+)
 

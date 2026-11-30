@@ -24,6 +24,10 @@ from .rphead_controller import (
     DEFAULT_SPEED_DEG_S,
     HeadController,
 )
+from .rphead_daemon import (
+    start_background_hold,
+    stop_background_hold,
+)
 
 
 def _dump(value: object) -> None:
@@ -91,24 +95,53 @@ def _run_once(args: argparse.Namespace) -> int:
     if command == "enable":
         if not _confirm(args, "enable"):
             return 2
+        if args.daemon:
+            rc, info = start_background_hold(
+                args.interface,
+                interface_type=args.interface_type,
+                yaw_id=args.yaw_id,
+                pitch_id=args.pitch_id,
+                kp=args.kp,
+                kd=args.kd,
+                dt=args.dt,
+            )
+            if rc != 0:
+                print(f"error: {info.get('error', 'failed to enable head motors')}", file=sys.stderr)
+                return rc
+            _dump(info)
+            return 0
         controller = _controller(args)
         try:
             controller.init_motors(enable=False)
             controller.enable()
             _dump(controller.status())
-            if args.hold > 0:
+            if args.hold <= 0:
+                print("holding torque; press Ctrl+C to disable")
+                try:
+                    while True:
+                        time.sleep(0.5)
+                except KeyboardInterrupt:
+                    print()
+            else:
                 time.sleep(args.hold)
         finally:
             controller.deinit_motors()
         return 0
 
     if command == "disable":
-        controller = _controller(args)
-        try:
-            controller.disable()
+        rc, info = stop_background_hold(
+            args.interface,
+            interface_type=args.interface_type,
+            yaw_id=args.yaw_id,
+            pitch_id=args.pitch_id,
+        )
+        if rc != 0:
+            print(f"error: {info.get('error', 'failed to disable head motors')}", file=sys.stderr)
+            return rc
+        if info.get("stopped_pid") is not None:
+            print(f"disabled (stopped holder pid={info['stopped_pid']}; pitch axis droops under gravity)")
+        else:
             print("disabled (pitch axis droops under gravity)")
-        finally:
-            controller.deinit_motors()
         return 0
 
     if command == "teleop":
@@ -214,7 +247,7 @@ def _interactive(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--interface", default="can0", help="CAN interface name (default: can0)")
+    parser.add_argument("-i", "--interface", default="can0", help="CAN interface name (default: can0)")
     parser.add_argument("--interface-type", choices=("canfd", "can"), default="can",
                         help="transport: can (classic CAN 2.0, default) or canfd")
     parser.add_argument("--yaw-id", type=int, default=1, help="yaw motor CAN ID (default: 1)")
@@ -234,7 +267,10 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--hold", type=float, default=1.0)
 
     enable = sub.add_parser("enable", help="enable motors")
-    enable.add_argument("--hold", type=float, default=1.0)
+    enable.add_argument("--hold", type=float, default=1.0,
+                        help="seconds to hold torque before disabling (<=0 holds until Ctrl+C)")
+    enable.add_argument("-d", "--daemon", action="store_true",
+                        help="keep holding torque in a background process (stop with 'disable' or 'head-disable')")
 
     sub.add_parser("disable", help="disable motors")
 
